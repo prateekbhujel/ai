@@ -13,7 +13,11 @@ namespace Symfony\AI\Agent\Tests\Toolbox;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Execution\Update\Progress;
+use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
+use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
+use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -227,6 +231,34 @@ final class FiberToolExecutorTest extends TestCase
         $this->expectExceptionMessage('Tool exploded.');
 
         $this->collect($executor->execute([$toolCall]));
+    }
+
+    public function testExecuteKeepsSourcesIsolatedAcrossParallelSuspendingCalls()
+    {
+        $tool = new #[AsTool('my_tool', 'Suspends before returning sources')] class {
+            /**
+             * @return SourcedResult<string>
+             */
+            public function __invoke(string $query): SourcedResult
+            {
+                \Fiber::suspend();
+
+                return new SourcedResult('Result for '.$query, [
+                    new Source($query, 'https://example.com/'.$query, 'Content for '.$query),
+                ]);
+            }
+        };
+
+        $executor = new FiberToolExecutor(new Toolbox([$tool]));
+        $results = $this->collect($executor->execute([
+            new ToolCall('a', 'my_tool', ['query' => 'cats']),
+            new ToolCall('b', 'my_tool', ['query' => 'dogs']),
+        ]));
+
+        $this->assertSame('Result for cats', $results[0]->getResult());
+        $this->assertSame(['cats'], array_map(static fn (Source $source): string => $source->getName(), $results[0]->getSources()?->all() ?? []));
+        $this->assertSame('Result for dogs', $results[1]->getResult());
+        $this->assertSame(['dogs'], array_map(static fn (Source $source): string => $source->getName(), $results[1]->getSources()?->all() ?? []));
     }
 
     /**

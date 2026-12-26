@@ -30,7 +30,8 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $results = $firecrawl->search('symfony messenger');
+        $output = $firecrawl->search('symfony messenger');
+        $results = $output->getResult();
 
         $this->assertCount(3, $results);
         $this->assertSame([
@@ -40,7 +41,7 @@ final class FirecrawlTest extends TestCase
         ], $results[0]);
         $this->assertSame(1, $httpClient->getRequestsCount());
 
-        $sources = $firecrawl->getSourceCollection()->all();
+        $sources = $output->getSources()->all();
         $this->assertCount(3, $sources);
         $this->assertSame('Messenger: Sync & Queued Message Handling (Symfony Docs)', $sources[0]->getName());
         $this->assertSame('https://symfony.com/doc/current/messenger.html', $sources[0]->getReference());
@@ -74,8 +75,10 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $this->assertSame([], $firecrawl->search('this should return nothing'));
-        $this->assertCount(0, $firecrawl->getSourceCollection());
+        $output = $firecrawl->search('this should return nothing');
+
+        $this->assertSame([], $output->getResult());
+        $this->assertCount(0, $output->getSources());
     }
 
     public function testSearchHandlesMissingTitleAndDescription()
@@ -91,10 +94,10 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $results = $firecrawl->search('test query');
+        $output = $firecrawl->search('test query');
 
-        $this->assertSame([['title' => '', 'url' => 'https://example.com', 'description' => '']], $results);
-        $this->assertSame('https://example.com', $firecrawl->getSourceCollection()->all()[0]->getReference());
+        $this->assertSame([['title' => '', 'url' => 'https://example.com', 'description' => '']], $output->getResult());
+        $this->assertSame('https://example.com', $output->getSources()->all()[0]->getReference());
     }
 
     public function testScrape()

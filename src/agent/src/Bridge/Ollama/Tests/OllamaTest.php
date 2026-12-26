@@ -105,7 +105,7 @@ final class OllamaTest extends TestCase
 
         $ollama = new Ollama($httpClient, 'foo');
 
-        $response = $ollama->fetchWebPage('ollama.com');
+        $output = $ollama->fetchWebPage('ollama.com');
 
         $this->assertSame([
             'title' => 'Ollama',
@@ -115,11 +115,11 @@ final class OllamaTest extends TestCase
                 'https://ollama.com/models',
                 'https://github.com/ollama/ollama',
             ],
-        ], $response);
+        ], $output->getResult());
 
         $this->assertSame(1, $httpClient->getRequestsCount());
 
-        $sources = $ollama->getSourceCollection()->all();
+        $sources = $output->getSources()->all();
         $this->assertCount(1, $sources);
         $this->assertSame('Ollama', $sources[0]->getName());
         $this->assertSame('[Cloud models](https://ollama.com/blog/cloud-models) are now available in Ollama...', $sources[0]->getContent());
@@ -138,9 +138,9 @@ final class OllamaTest extends TestCase
 
         $ollama = new Ollama($httpClient, 'foo');
 
-        $ollama->fetchWebPage('ollama.com');
+        $output = $ollama->fetchWebPage('ollama.com');
 
-        $sources = $ollama->getSourceCollection()->all();
+        $sources = $output->getSources()->all();
         $this->assertCount(1, $sources);
         $this->assertSame('', $sources[0]->getReference());
     }

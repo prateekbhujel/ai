@@ -12,9 +12,8 @@
 namespace Symfony\AI\Agent\Bridge\Clock;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Component\Clock\Clock as SymfonyClock;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -22,17 +21,18 @@ use Symfony\Component\Clock\ClockInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool('clock', description: 'Provides the current date and time.')]
-final class Clock implements HasSourcesInterface
+final class Clock
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly ClockInterface $clock = new SymfonyClock(),
         private readonly ?string $timezone = null,
     ) {
     }
 
-    public function __invoke(): string
+    /**
+     * @return SourcedResult<string>
+     */
+    public function __invoke(): SourcedResult
     {
         $now = $this->clock->now();
 
@@ -40,14 +40,13 @@ final class Clock implements HasSourcesInterface
             $now = $now->setTimezone(new \DateTimeZone($this->timezone));
         }
 
-        $this->addSource(
-            new Source('Current Time', 'Clock', $now->format('Y-m-d H:i:s'))
-        );
-
-        return \sprintf(
-            'Current date is %s (YYYY-MM-DD) and the time is %s (HH:MM:SS).',
-            $now->format('Y-m-d'),
-            $now->format('H:i:s'),
+        return new SourcedResult(
+            \sprintf(
+                'Current date is %s (YYYY-MM-DD) and the time is %s (HH:MM:SS).',
+                $now->format('Y-m-d'),
+                $now->format('H:i:s'),
+            ),
+            [new Source('Current Time', 'Clock', $now->format('Y-m-d H:i:s'))],
         );
     }
 }

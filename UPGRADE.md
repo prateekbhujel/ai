@@ -4,6 +4,42 @@ UPGRADE FROM 0.15 to 1.0
 Agent
 -----
 
+ * Tool sources are now returned with the tool's result instead of being stored as mutable state on the tool instance.
+   `Toolbox\Source\HasSourcesTrait` and `Toolbox\AbstractToolbox::prepareSources()` are removed, and
+   `Toolbox\Source\HasSourcesInterface` now defines `getSources(): SourceCollection` for result objects instead of
+   `setSourceCollection()` on tool instances. Wrap plain return values in `Toolbox\Source\SourcedResult` or implement
+   `HasSourcesInterface` on a custom result object (as `Bridge\SimilaritySearch\SimilaritySearchResult` now does):
+
+   ```diff
+   -use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
+   -use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+   +use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
+
+   -final class MyTool implements HasSourcesInterface
+   +final class MyTool
+    {
+   -    use HasSourcesTrait;
+   -
+   -    public function __invoke(string $query): string
+   +    public function __invoke(string $query): SourcedResult
+        {
+   -        $this->addSource(new Source('Title', 'https://example.com', 'Content'));
+   -
+   -        return 'Result';
+   +        return new SourcedResult('Result', [
+   +            new Source('Title', 'https://example.com', 'Content'),
+   +        ]);
+        }
+    }
+   ```
+
+   Built-in tools that report sources (`Toolbox\Tool\Subagent`, `Bridge\Brave\Brave`, `Bridge\Clock\Clock`,
+   `Bridge\Firecrawl\Firecrawl::search()`, `Bridge\Ollama\Ollama::fetchWebPage()`, `Bridge\Scraper\Scraper`,
+   `Bridge\SerpApi\SerpApi`, `Bridge\Tavily\Tavily`, and `Bridge\Wikipedia\Wikipedia::article()`) no longer implement
+   `HasSourcesInterface` and now return a `SourcedResult`. When invoked through a `Toolbox`, `SourcedResult` is
+   unwrapped automatically into `ToolResult`; callers invoking these tools directly should call `->getResult()` and
+   `->getSources()`.
+
  * `ToolCallArgumentResolver` honors the Serializer's `#[SerializedName]` attribute by default, so a DTO argument is
    mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
    is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.

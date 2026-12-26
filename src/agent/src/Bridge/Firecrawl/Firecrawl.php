@@ -14,9 +14,8 @@ namespace Symfony\AI\Agent\Bridge\Firecrawl;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -30,10 +29,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 #[AsTool('firecrawl_scrape', description: 'Allow to scrape website using url', method: 'scrape')]
 #[AsTool('firecrawl_crawl', description: 'Allow to crawl website using url', method: 'crawl')]
 #[AsTool('firecrawl_map', description: 'Allow to retrieve all urls from a website using url', method: 'map')]
-final class Firecrawl implements HasSourcesInterface
+final class Firecrawl
 {
-    use HasSourcesTrait;
-
     private const SUPPORTED_FORMATS = ['markdown', 'html'];
 
     /**
@@ -60,18 +57,18 @@ final class Firecrawl implements HasSourcesInterface
      * @param string $query The search query
      * @param int    $limit The maximum number of results to return
      *
-     * @return array<int, array{
+     * @return SourcedResult<array<int, array{
      *     title: string,
      *     url: string,
      *     description: string,
-     * }>
+     * }>>
      */
     public function search(
         #[JsonSchemaConstraint(maxLength: 500)]
         string $query,
         #[JsonSchemaConstraint(minimum: 1, maximum: 20)]
         int $limit = 5,
-    ): array {
+    ): SourcedResult {
         $response = $this->httpClient->request('POST', \sprintf('%s/v2/search', $this->endpoint), [
             'auth_bearer' => $this->apiKey,
             'json' => [
@@ -82,17 +79,23 @@ final class Firecrawl implements HasSourcesInterface
             ],
         ]);
 
+        /** @var list<array{title?: string, url: string, description?: string}> $results */
         $results = $response->toArray()['data']['web'] ?? [];
 
+        $items = [];
+        $sources = [];
         foreach ($results as $result) {
-            $this->addSource(new Source($result['title'] ?? '', $result['url'], $result['description'] ?? ''));
+            $title = $result['title'] ?? '';
+            $description = $result['description'] ?? '';
+            $sources[] = new Source($title, $result['url'], $description);
+            $items[] = [
+                'title' => $title,
+                'url' => $result['url'],
+                'description' => $description,
+            ];
         }
 
-        return array_map(static fn (array $result): array => [
-            'title' => $result['title'] ?? '',
-            'url' => $result['url'],
-            'description' => $result['description'] ?? '',
-        ], $results);
+        return new SourcedResult($items, $sources);
     }
 
     /**

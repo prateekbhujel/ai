@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
@@ -37,6 +38,10 @@ final class ToolResultConverter
     public function convert(ToolResult $toolResult): ?string
     {
         $result = $toolResult->getResult();
+
+        if ($result instanceof SourcedResult) {
+            $result = $result->getResult();
+        }
 
         if (null === $result || \is_string($result)) {
             return $result;

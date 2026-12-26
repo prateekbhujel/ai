@@ -12,9 +12,8 @@
 namespace Symfony\AI\Agent\Bridge\Wikipedia;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -22,10 +21,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 #[AsTool('wikipedia_search', description: 'Searches Wikipedia for a given query', method: 'search')]
 #[AsTool('wikipedia_article', description: 'Retrieves a Wikipedia article by its title', method: 'article')]
-final class Wikipedia implements HasSourcesInterface
+final class Wikipedia
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $locale = 'en',
@@ -60,8 +57,10 @@ final class Wikipedia implements HasSourcesInterface
 
     /**
      * @param string $title The title of the article to load from Wikipedia
+     *
+     * @return SourcedResult<string>
      */
-    public function article(string $title): string
+    public function article(string $title): SourcedResult
     {
         $response = $this->execute([
             'action' => 'query',
@@ -75,7 +74,7 @@ final class Wikipedia implements HasSourcesInterface
         $article = current($response['query']['pages']);
 
         if (\array_key_exists('missing', $article)) {
-            return \sprintf('No article with title "%s" was found on Wikipedia.', $title);
+            return new SourcedResult(\sprintf('No article with title "%s" was found on Wikipedia.', $title));
         }
 
         $result = '';
@@ -86,11 +85,10 @@ final class Wikipedia implements HasSourcesInterface
             $result .= "\n";
         }
 
-        $this->addSource(
-            new Source($article['title'], $this->getUrl($article['title']), $article['extract'])
+        return new SourcedResult(
+            $result.'This is the content of article "'.$article['title'].'":'."\n".$article['extract'],
+            [new Source($article['title'], $this->getUrl($article['title']), $article['extract'])],
         );
-
-        return $result.'This is the content of article "'.$article['title'].'":'."\n".$article['extract'];
     }
 
     /**

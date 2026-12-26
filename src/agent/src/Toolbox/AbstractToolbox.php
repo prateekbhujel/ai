@@ -19,7 +19,8 @@ use Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
-use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -63,12 +64,20 @@ abstract class AbstractToolbox implements ToolboxInterface
 
             $arguments = $this->resolveArguments($tool, $metadata, $toolCall);
 
-            // Before the invocation: the tool writes into the collection while it runs.
-            $sourceCollection = $this->prepareSources($tool);
+            $returnValue = $this->invoke($tool, $metadata, $arguments);
+            $sourceCollection = null;
+
+            if ($returnValue instanceof HasSourcesInterface) {
+                $sourceCollection = $returnValue->getSources();
+
+                if ($returnValue instanceof SourcedResult) {
+                    $returnValue = $returnValue->getResult();
+                }
+            }
 
             $result = new ToolResult(
                 $toolCall,
-                $this->invoke($tool, $metadata, $arguments),
+                $returnValue,
                 $sourceCollection,
             );
 
@@ -100,11 +109,6 @@ abstract class AbstractToolbox implements ToolboxInterface
      * @param array<string, mixed> $arguments
      */
     abstract protected function invoke(object $tool, Tool $metadata, array $arguments): mixed;
-
-    protected function prepareSources(object $tool): ?SourceCollection
-    {
-        return null;
-    }
 
     final protected function getMetadata(ToolCall $toolCall): Tool
     {

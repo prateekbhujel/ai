@@ -24,12 +24,15 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolOptionalParam;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolRequiredParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolSources;
+use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
+use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
@@ -388,11 +391,44 @@ final class ToolboxTest extends TestCase
         $toolbox = new Toolbox([new ToolSources()]);
         $result = $toolbox->execute(new ToolCall('call_1234', 'tool_sources', ['query' => 'random']));
 
+        $this->assertSame('Content of that relevant article.', $result->getResult());
         $this->assertCount(1, $result->getSources());
         $this->assertInstanceOf(Source::class, $source = $result->getSources()->all()[0]);
         $this->assertSame('Relevant Article', $source->getName());
         $this->assertSame('https://example.com/relevant-article', $source->getReference());
         $this->assertSame('Content of that relevant article.', $source->getContent());
+    }
+
+    public function testCustomHasSourcesResultIsPreservedAndExposesSources()
+    {
+        $source = new Source('Custom', 'https://example.com/custom', 'Custom body');
+        $customResult = new class($source) implements HasSourcesInterface {
+            public function __construct(private readonly Source $source)
+            {
+            }
+
+            public function getSources(): SourceCollection
+            {
+                return new SourceCollection([$this->source]);
+            }
+        };
+
+        $tool = new #[AsTool('custom_sources_tool', 'Returns a custom result carrying sources')] class($customResult) {
+            public function __construct(private readonly HasSourcesInterface $result)
+            {
+            }
+
+            public function __invoke(): HasSourcesInterface
+            {
+                return $this->result;
+            }
+        };
+
+        $toolbox = new Toolbox([$tool]);
+        $result = $toolbox->execute(new ToolCall('call_1234', 'custom_sources_tool'));
+
+        $this->assertSame($customResult, $result->getResult());
+        $this->assertSame([$source], $result->getSources()?->all());
     }
 
     public function testToolCallRequestDenied()

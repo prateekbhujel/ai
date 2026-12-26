@@ -71,7 +71,10 @@ final class WikipediaTest extends TestCase
             The secretary-general of the United Nations (UNSG or UNSECGEN) is the chief administrative officer of the United Nations and head of the United Nations Secretariat, one of the six principal organs of the United Nations. And so on.
             EOT;
 
-        $this->assertSame($expected, $actual);
+        $this->assertSame($expected, $actual->getResult());
+        $this->assertCount(1, $actual->getSources());
+        $this->assertSame('Secretary-General of the United Nations', $actual->getSources()->all()[0]->getName());
+        $this->assertSame('https://en.wikipedia.org/wiki/Secretary-General_of_the_United_Nations', $actual->getSources()->all()[0]->getReference());
     }
 
     public function testArticleWithRedirect()
@@ -89,7 +92,8 @@ final class WikipediaTest extends TestCase
             The secretary-general of the United Nations (UNSG or UNSECGEN) is the chief administrative officer of the United Nations and head of the United Nations Secretariat, one of the six principal organs of the United Nations. And so on.
             EOT;
 
-        $this->assertSame($expected, $actual);
+        $this->assertSame($expected, $actual->getResult());
+        $this->assertCount(1, $actual->getSources());
     }
 
     public function testArticleMissing()
@@ -102,6 +106,7 @@ final class WikipediaTest extends TestCase
         $actual = $wikipedia->article('Blah blah blah');
         $expected = 'No article with title "Blah blah blah" was found on Wikipedia.';
 
-        $this->assertSame($expected, $actual);
+        $this->assertSame($expected, $actual->getResult());
+        $this->assertCount(0, $actual->getSources());
     }
 }

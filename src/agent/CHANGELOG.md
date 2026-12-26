@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * [BC BREAK] Return tool sources with the tool result via `Toolbox\Source\HasSourcesInterface::getSources()` and `Toolbox\Source\SourcedResult` instead of storing them on the tool instance; remove `Toolbox\Source\HasSourcesTrait` and `Toolbox\AbstractToolbox::prepareSources()`, and update `Toolbox\Tool\Subagent` to return a `SourcedResult`
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on

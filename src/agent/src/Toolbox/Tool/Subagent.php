@@ -12,18 +12,17 @@
 namespace Symfony\AI\Agent\Toolbox\Tool;
 
 use Symfony\AI\Agent\AgentInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class Subagent implements HasSourcesInterface
+final class Subagent
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly AgentInterface $agent,
     ) {
@@ -31,17 +30,29 @@ final class Subagent implements HasSourcesInterface
 
     /**
      * @param string $message the message to pass to the subagent
+     *
+     * @return SourcedResult<string>
      */
-    public function __invoke(string $message): string
+    public function __invoke(string $message): SourcedResult
     {
         $result = $this->agent->call($message)->getResult();
 
         \assert($result instanceof TextResult || $result instanceof MultiPartResult);
 
-        foreach ($result->getMetadata()->get('sources', []) as $source) {
-            $this->addSource($source);
+        $rawSources = $result->getMetadata()->get('sources', []);
+        if ($rawSources instanceof SourceCollection) {
+            $sources = $rawSources;
+        } else {
+            $sources = new SourceCollection();
+            foreach ($rawSources as $source) {
+                \assert($source instanceof Source);
+                $sources->add($source);
+            }
         }
 
-        return $result instanceof MultiPartResult ? $result->asText() : $result->getContent();
+        return new SourcedResult(
+            $result instanceof MultiPartResult ? $result->asText() : $result->getContent(),
+            $sources,
+        );
     }
 }

@@ -48,8 +48,8 @@ final class SubagentTest extends TestCase
 
         $result = ($this->subagent)($userPrompt);
 
-        $this->assertSame($responseContent, $result);
-        $this->assertSame($sources, $this->subagent->getSourceCollection()->all());
+        $this->assertSame($responseContent, $result->getResult());
+        $this->assertSame($sources, $result->getSources()->all());
 
         $this->agent->assertCallCount(1);
         $this->agent->assertCalledWith($userPrompt);
@@ -67,7 +67,9 @@ final class SubagentTest extends TestCase
         }));
         $subagent = new Subagent($agent);
 
-        $this->assertSame('It will be sunny today!', $subagent('What is the weather?'));
-        $this->assertSame([$source], $subagent->getSourceCollection()->all());
+        $result = $subagent('What is the weather?');
+
+        $this->assertSame('It will be sunny today!', $result->getResult());
+        $this->assertSame([$source], $result->getSources()->all());
     }
 }

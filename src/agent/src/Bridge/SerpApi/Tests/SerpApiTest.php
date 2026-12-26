@@ -33,7 +33,8 @@ final class SerpApiTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $serpApi = new SerpApi($httpClient, 'test-api-key');
 
-        $results = $serpApi('symfony ai framework');
+        $output = $serpApi('symfony ai framework');
+        $results = $output->getResult();
 
         $this->assertCount(3, $results);
         $this->assertArrayHasKey('title', $results[0]);
@@ -42,6 +43,8 @@ final class SerpApiTest extends TestCase
         $this->assertSame('https://symfony.com/ai', $results[0]['link']);
         $this->assertArrayHasKey('content', $results[0]);
         $this->assertSame('The Symfony AI component provides a unified interface to interact with various AI platforms and build intelligent applications.', $results[0]['content']);
+        $this->assertCount(3, $output->getSources());
+        $this->assertSame('https://symfony.com/ai', $output->getSources()->all()[0]->getReference());
     }
 
     public function testPassesCorrectParametersToApi()
@@ -62,9 +65,10 @@ final class SerpApiTest extends TestCase
         $httpClient = new MockHttpClient(new JsonMockResponse(['organic_results' => []]));
         $serpApi = new SerpApi($httpClient, 'test-api-key');
 
-        $results = $serpApi('this should return nothing');
+        $output = $serpApi('this should return nothing');
 
-        $this->assertEmpty($results);
+        $this->assertSame([], $output->getResult());
+        $this->assertCount(0, $output->getSources());
     }
 
     #[DataProvider('provideFailingResponses')]

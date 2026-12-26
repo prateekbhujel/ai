@@ -23,7 +23,9 @@ class ClockTest extends TestCase
         $clock = new Clock($frozen);
         $output = $clock();
 
-        $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 12:00:00 (HH:MM:SS).', $output);
+        $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 12:00:00 (HH:MM:SS).', $output->getResult());
+        $this->assertCount(1, $output->getSources());
+        $this->assertSame('2024-06-01 12:00:00', $output->getSources()->all()[0]->getContent());
     }
 
     public function testInvokeWithCustomTimezone()
@@ -32,6 +34,8 @@ class ClockTest extends TestCase
         $clock = new Clock($frozen, 'America/New_York');
         $output = $clock();
 
-        $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 08:00:00 (HH:MM:SS).', $output);
+        $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 08:00:00 (HH:MM:SS).', $output->getResult());
+        $this->assertCount(1, $output->getSources());
+        $this->assertSame('2024-06-01 08:00:00', $output->getSources()->all()[0]->getContent());
     }
 }

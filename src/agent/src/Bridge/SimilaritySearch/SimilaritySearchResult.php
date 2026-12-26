@@ -11,12 +11,14 @@
 
 namespace Symfony\AI\Agent\Bridge\SimilaritySearch;
 
+use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class SimilaritySearchResult implements \JsonSerializable
+final class SimilaritySearchResult implements \JsonSerializable, HasSourcesInterface
 {
     /**
      * @param list<VectorDocumentInterface> $documents
@@ -32,6 +34,14 @@ final class SimilaritySearchResult implements \JsonSerializable
     public function getDocuments(): array
     {
         return $this->documents;
+    }
+
+    public function getSources(): SourceCollection
+    {
+        return new SourceCollection(array_map(
+            static fn (VectorDocumentInterface $document): DocumentSource => new DocumentSource($document),
+            $this->documents,
+        ));
     }
 
     /**

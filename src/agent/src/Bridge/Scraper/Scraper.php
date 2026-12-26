@@ -13,9 +13,8 @@ namespace Symfony\AI\Agent\Bridge\Scraper;
 
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Component\DomCrawler\Crawler as DomCrawler;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
@@ -25,10 +24,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool('scraper', 'Loads the visible text and title of a website by URL.')]
-final class Scraper implements HasSourcesInterface
+final class Scraper
 {
-    use HasSourcesTrait;
-
     private readonly HttpClientInterface $httpClient;
 
     /**
@@ -49,9 +46,9 @@ final class Scraper implements HasSourcesInterface
     /**
      * @param string $url the URL of the page to load data from
      *
-     * @return array{title: string, content: string}
+     * @return SourcedResult<array{title: string, content: string}>
      */
-    public function __invoke(string $url): array
+    public function __invoke(string $url): SourcedResult
     {
         $response = $this->httpClient->request('GET', $url);
         // Throws on error status codes, which reading the chunks alone does not
@@ -73,11 +70,12 @@ final class Scraper implements HasSourcesInterface
         $title = $crawler->filter('title')->text();
         $content = $crawler->filter('body')->text();
 
-        $this->addSource(new Source($title, $url, $content));
-
-        return [
-            'title' => $title,
-            'content' => $content,
-        ];
+        return new SourcedResult(
+            [
+                'title' => $title,
+                'content' => $content,
+            ],
+            [new Source($title, $url, $content)],
+        );
     }
 }

@@ -12,9 +12,8 @@
 namespace Symfony\AI\Agent\Bridge\Brave;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -22,10 +21,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool('brave_search', 'Tool that searches the web using Brave Search')]
-final class Brave implements HasSourcesInterface
+final class Brave
 {
-    use HasSourcesTrait;
-
     /**
      * @param array<string, mixed> $options See https://api-dashboard.search.brave.com/app/documentation/web-search/query#WebSearchAPIQueryParameters
      */
@@ -43,11 +40,11 @@ final class Brave implements HasSourcesInterface
      * @param int    $offset The number of search results to skip before returning results.
      *                       In order to paginate results use this parameter together with count.
      *
-     * @return array<int, array{
+     * @return SourcedResult<array<int, array{
      *     title: string,
      *     description: string,
      *     url: string,
-     * }>
+     * }>>
      */
     public function __invoke(
         #[JsonSchemaConstraint(maxLength: 500)]
@@ -55,7 +52,7 @@ final class Brave implements HasSourcesInterface
         int $count = 20,
         #[JsonSchemaConstraint(minimum: 0, maximum: 9)]
         int $offset = 0,
-    ): array {
+    ): SourcedResult {
         $result = $this->httpClient->request('GET', 'https://api.search.brave.com/res/v1/web/search', [
             'headers' => ['X-Subscription-Token' => $this->apiKey],
             'query' => array_merge($this->options, [
@@ -65,21 +62,22 @@ final class Brave implements HasSourcesInterface
             ]),
         ]);
 
+        /** @var array{web?: array{results?: list<array{title: string, url: string, description?: string}>}} $data */
         $data = $result->toArray();
         $results = $data['web']['results'] ?? [];
 
-        foreach ($results as $result) {
-            $this->addSource(
-                new Source($result['title'], $result['url'], $result['description'] ?? '')
-            );
+        $items = [];
+        $sources = [];
+        foreach ($results as $item) {
+            $description = $item['description'] ?? '';
+            $sources[] = new Source($item['title'], $item['url'], $description);
+            $items[] = [
+                'title' => $item['title'],
+                'description' => $description,
+                'url' => $item['url'],
+            ];
         }
 
-        return array_map(static function (array $result) {
-            return [
-                'title' => $result['title'],
-                'description' => $result['description'] ?? '',
-                'url' => $result['url'],
-            ];
-        }, $data['web']['results'] ?? []);
+        return new SourcedResult($items, $sources);
     }
 }

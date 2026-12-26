@@ -30,7 +30,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient);
 
-        $result = $scraper('https://example.com');
+        $result = $scraper('https://example.com')->getResult();
 
         $this->assertArrayHasKey('title', $result);
         $this->assertArrayHasKey('content', $result);
@@ -47,9 +47,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient);
 
-        $scraper('https://example.com');
-
-        $sources = $scraper->getSourceCollection()->all();
+        $sources = $scraper('https://example.com')->getSources()->all();
         $this->assertCount(1, $sources);
         $this->assertSame('Example Page Title', $sources[0]->getName());
         $this->assertSame('https://example.com', $sources[0]->getReference());
@@ -76,7 +74,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient);
 
-        $this->assertSame('Example Page Title', $scraper('http://127.0.0.1/')['title']);
+        $this->assertSame('Example Page Title', $scraper('http://127.0.0.1/')->getResult()['title']);
     }
 
     public function testPageLargerThanMaxReadSizeIsRejected()
@@ -99,7 +97,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient, \strlen($htmlContent));
 
-        $this->assertSame('Example Page Title', $scraper('https://example.com')['title']);
+        $this->assertSame('Example Page Title', $scraper('https://example.com')->getResult()['title']);
     }
 
     public function testErrorStatusCodeIsNotScraped()

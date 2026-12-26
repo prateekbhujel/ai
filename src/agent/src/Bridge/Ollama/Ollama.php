@@ -13,19 +13,16 @@ namespace Symfony\AI\Agent\Bridge\Ollama;
 
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Component\HttpClient\ScopingHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 #[AsTool('web_search', description: 'perform a web search using Ollama', method: 'webSearch')]
 #[AsTool('fetch_webpage', description: 'fetch the content of a webpage using Ollama', method: 'fetchWebPage')]
-final class Ollama implements HasSourcesInterface
+final class Ollama
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         #[\SensitiveParameter] private readonly ?string $apiKey = null,
@@ -53,25 +50,24 @@ final class Ollama implements HasSourcesInterface
     }
 
     /**
-     * @return array{
+     * @return SourcedResult<array{
      *     title: string,
      *     content: string,
      *     links: string[]|null,
-     * }
+     * }>
      */
-    public function fetchWebPage(string $url): array
+    public function fetchWebPage(string $url): SourcedResult
     {
         $response = $this->request('POST', 'web_fetch', [
             'url' => $url,
         ]);
 
+        /** @var array{title: string, content: string, links: string[]|null} $payload */
         $payload = $response->toArray();
 
-        $this->addSource(
-            new Source($payload['title'], implode(', ', $payload['links'] ?? []), $payload['content'])
-        );
-
-        return $payload;
+        return new SourcedResult($payload, [
+            new Source($payload['title'], implode(', ', $payload['links'] ?? []), $payload['content']),
+        ]);
     }
 
     /**

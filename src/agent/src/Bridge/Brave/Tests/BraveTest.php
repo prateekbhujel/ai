@@ -24,7 +24,8 @@ final class BraveTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $brave = new Brave($httpClient, 'test-api-key');
 
-        $results = $brave('latest Dallas Cowboys game result');
+        $output = $brave('latest Dallas Cowboys game result');
+        $results = $output->getResult();
 
         $this->assertCount(5, $results);
         $this->assertArrayHasKey('title', $results[0]);
@@ -33,6 +34,8 @@ final class BraveTest extends TestCase
         $this->assertSame('Visit ESPN for <strong>Dallas</strong> <strong>Cowboys</strong> live scores, video highlights, and <strong>latest</strong> news. Find standings and the full 2024 season schedule.', $results[0]['description']);
         $this->assertArrayHasKey('url', $results[0]);
         $this->assertSame('https://www.espn.com/nfl/team/_/name/dal/dallas-cowboys', $results[0]['url']);
+        $this->assertCount(5, $output->getSources());
+        $this->assertSame('https://www.espn.com/nfl/team/_/name/dal/dallas-cowboys', $output->getSources()->all()[0]->getReference());
     }
 
     public function testPassesCorrectParametersToApi()
@@ -60,9 +63,10 @@ final class BraveTest extends TestCase
         $httpClient = new MockHttpClient(new JsonMockResponse(['web' => ['results' => []]]));
         $brave = new Brave($httpClient, 'test-api-key');
 
-        $results = $brave('this should return nothing');
+        $output = $brave('this should return nothing');
 
-        $this->assertEmpty($results);
+        $this->assertSame([], $output->getResult());
+        $this->assertCount(0, $output->getSources());
     }
 
     public function testHandlesMissingDescription()
@@ -79,7 +83,7 @@ final class BraveTest extends TestCase
         ]));
         $brave = new Brave($httpClient, 'test-api-key');
 
-        $results = $brave('test query');
+        $results = $brave('test query')->getResult();
 
         $this->assertCount(1, $results);
         $this->assertSame('Test Title', $results[0]['title']);

@@ -13,5 +13,5 @@ namespace Symfony\AI\Agent\Toolbox\Source;
 
 interface HasSourcesInterface
 {
-    public function setSourceCollection(SourceCollection $sourceMap): void;
+    public function getSources(): SourceCollection;
 }

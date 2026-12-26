@@ -16,7 +16,6 @@ use Symfony\AI\Agent\Bridge\SimilaritySearch\DocumentSource;
 use Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
-use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -97,7 +96,7 @@ final class SimilaritySearchTest extends TestCase
         $this->assertSame(['doc-2', 'doc-2', ''], [$sources[0]->getName(), $sources[0]->getReference(), $sources[0]->getContent()]);
     }
 
-    public function testCollectsTheSourcesOfEachCallInTheGivenCollection()
+    public function testReturnsSeparateSourcesForEachCall()
     {
         $retriever = $this->createStub(RetrieverInterface::class);
         $retriever->method('retrieve')->willReturnOnConsecutiveCalls(
@@ -106,13 +105,11 @@ final class SimilaritySearchTest extends TestCase
         );
         $similaritySearch = new SimilaritySearch($retriever);
 
-        $similaritySearch->setSourceCollection($first = new SourceCollection());
-        $similaritySearch('cats');
-        $similaritySearch->setSourceCollection($second = new SourceCollection());
-        $similaritySearch('dogs');
+        $first = $similaritySearch('cats');
+        $second = $similaritySearch('dogs');
 
-        $this->assertSame(['doc-1'], array_map(static fn (Source $source): string => $source->getReference(), $first->all()));
-        $this->assertSame(['doc-2'], array_map(static fn (Source $source): string => $source->getReference(), $second->all()));
+        $this->assertSame(['doc-1'], array_map(static fn (Source $source): string => $source->getReference(), $first->getSources()->all()));
+        $this->assertSame(['doc-2'], array_map(static fn (Source $source): string => $source->getReference(), $second->getSources()->all()));
     }
 
     public function testKeepsTheSourcesOfParallelCallsApartWhenTheRetrieverSuspends()
@@ -157,8 +154,6 @@ final class SimilaritySearchTest extends TestCase
         $retriever->method('retrieve')->willReturn([$document]);
         $similaritySearch = new SimilaritySearch($retriever);
 
-        $similaritySearch('cats');
-
-        return $similaritySearch->getSourceCollection()->all();
+        return $similaritySearch('cats')->getSources()->all();
     }
 }

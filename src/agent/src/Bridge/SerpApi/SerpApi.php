@@ -13,9 +13,8 @@ namespace Symfony\AI\Agent\Bridge\SerpApi;
 
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -24,10 +23,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool(name: 'serpapi', description: 'search for information on the internet')]
-final class SerpApi implements HasSourcesInterface
+final class SerpApi
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $apiKey,
@@ -37,11 +34,12 @@ final class SerpApi implements HasSourcesInterface
     /**
      * @param string $query The search query to use
      *
-     * @return array{title: string, link: string, content: string}[]
+     * @return SourcedResult<list<array{title: string, link: string, content: string}>>
      */
-    public function __invoke(string $query): array
+    public function __invoke(string $query): SourcedResult
     {
         try {
+            /** @var array{organic_results: list<array{title: string, link: string, snippet: string}>} $data */
             $data = $this->httpClient->request('GET', 'https://serpapi.com/search', [
                 'query' => [
                     'q' => $query,
@@ -55,6 +53,7 @@ final class SerpApi implements HasSourcesInterface
         }
 
         $results = [];
+        $sources = [];
         foreach ($data['organic_results'] as $result) {
             $results[] = [
                 'title' => $result['title'],
@@ -62,9 +61,9 @@ final class SerpApi implements HasSourcesInterface
                 'content' => $result['snippet'],
             ];
 
-            $this->addSource(new Source($result['title'], $result['link'], $result['snippet']));
+            $sources[] = new Source($result['title'], $result['link'], $result['snippet']);
         }
 
-        return $results;
+        return new SourcedResult($results, $sources);
     }
 }

@@ -968,29 +968,28 @@ by enabling `includeSources` as argument of the :class:`Symfony\\AI\\Agent\\Agen
 
     $agent = new Agent($platform, $model, toolbox: $toolbox, includeSources: true);
 
-In the tool implementation sources can be added by implementing the
-:class:`Symfony\\AI\\Agent\\Toolbox\\Source\\HasSourcesInterface` in combination with the trait
-:class:`Symfony\\AI\\Agent\\Toolbox\\Source\\HasSourcesTrait`::
+In the tool implementation, return a :class:`Symfony\\AI\\Agent\\Toolbox\\Source\\SourcedResult`
+wrapping the value sent to the model together with its :class:`Symfony\\AI\\Agent\\Toolbox\\Source\\Source`
+instances::
 
-    use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-    use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+    use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+    use Symfony\AI\Agent\Toolbox\Source\Source;
+    use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 
     #[AsTool('my_tool', 'Example tool with sources.')]
-    final class MyTool implements HasSourcesInterface
+    final class MyTool
     {
-        use HasSourcesTrait;
-
-        public function __invoke(string $query): string
+        public function __invoke(string $query): SourcedResult
         {
-            // Add sources relevant for the result
-
-            $this->addSource(
+            return new SourcedResult('Tool result for the model.', [
                 new Source('Example Source 1', 'https://example.com/source1', 'Relevant content from source 1'),
-            );
-
-            // return result
+            ]);
         }
     }
+
+If your tool already returns a dedicated result object, it can implement
+:class:`Symfony\\AI\\Agent\\Toolbox\\Source\\HasSourcesInterface` directly instead of wrapping it
+in ``SourcedResult``.
 
 The sources can be fetched from the metadata of the result after the agent execution::
 

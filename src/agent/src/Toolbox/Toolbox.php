@@ -16,8 +16,6 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
@@ -102,17 +100,6 @@ final class Toolbox extends AbstractToolbox
     protected function invoke(object $tool, Tool $metadata, array $arguments): mixed
     {
         return $tool->{$metadata->getReference()->getMethod()}(...$arguments);
-    }
-
-    protected function prepareSources(object $tool): ?SourceCollection
-    {
-        if (!$tool instanceof HasSourcesInterface) {
-            return null;
-        }
-
-        $tool->setSourceCollection($sourceCollection = new SourceCollection());
-
-        return $sourceCollection;
     }
 
     protected function getExecutable(Tool $metadata): object

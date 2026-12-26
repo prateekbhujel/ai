@@ -15,6 +15,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\EnumMode;
+use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourcedResult;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -60,6 +62,10 @@ final class ToolResultConverterTest extends TestCase
         yield 'array' => [['key' => 'value'], '{"key":"value"}'];
 
         yield 'string' => ['plain string', 'plain string'];
+
+        yield 'sourced string' => [new SourcedResult('plain string', [new Source('Name', 'ref', 'body')]), 'plain string'];
+
+        yield 'sourced array' => [new SourcedResult(['key' => 'value'], [new Source('Name', 'ref', 'body')]), '{"key":"value"}'];
 
         yield 'datetime' => [new \DateTimeImmutable('2021-07-31 12:34:56'), '"2021-07-31T12:34:56+00:00"'];
 
