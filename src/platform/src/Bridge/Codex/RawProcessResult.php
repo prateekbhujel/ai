@@ -115,6 +115,8 @@ final class RawProcessResult implements RawResultInterface
         $buffer = '';
 
         while ($this->process->isRunning()) {
+            $this->process->checkTimeout();
+
             $incrementalOutput = $this->process->getIncrementalOutput();
 
             if ('' === $incrementalOutput) {

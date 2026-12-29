@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Codex\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Codex\RawProcessResult;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -309,6 +310,18 @@ final class RawProcessResultTest extends TestCase
 
         foreach ($rawResult->getDataStream() as $data) {
         }
+    }
+
+    public function testGetDataStreamEnforcesProcessTimeout()
+    {
+        $process = new Process(['php', '-r', 'sleep(2); echo json_encode(["type" => "turn.completed"]).PHP_EOL;'], null, null, null, 0.2);
+        $process->start();
+
+        $rawResult = new RawProcessResult($process);
+
+        $this->expectException(ProcessTimedOutException::class);
+
+        iterator_to_array($rawResult->getDataStream(), false);
     }
 
     public function testGetDataStreamYieldsJsonLines()
